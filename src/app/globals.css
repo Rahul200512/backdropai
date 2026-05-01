@@ -1,16 +1,175 @@
 :root {
-  --primary-color: #111; /* Emerald Green */
-  --secondary-color: #aaa; /* Light Mint */
-  --accent-color: #555; /* Light Green */
-  --background-color: #eee; /* Pale Green */
-  --text-color: #222; /* Dark Green */
+  --bg-primary: #0a0a0f;
+  --bg-card: #13131a;
+  --bg-elevated: #1c1c26;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --accent: #a855f7;
+  --accent-hover: #9333ea;
+  --accent-glow: rgba(168, 85, 247, 0.35);
+  --accent-soft: rgba(168, 85, 247, 0.12);
+  --pink: #ec4899;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --danger: #ef4444;
+  --success: #10b981;
+  --warning: #f59e0b;
 }
 
 * {
   box-sizing: border-box;
   margin: 0;
+  padding: 0;
 }
 
-nav {
-  background: white;
+html,
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+a:hover {
+  color: var(--pink);
+}
+
+/* === Top nav === */
+.appNav {
+  height: 64px;
+  width: 100%;
+  padding: 0 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(10, 10, 15, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.brandIcon {
+  font-size: 24px;
+  filter: drop-shadow(0 0 8px var(--accent-glow));
+}
+
+.brandName {
+  background: linear-gradient(135deg, #ffffff 30%, #d8b4fe 65%, #a855f7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.navRight {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.privacyBadge {
+  font-size: 12px;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(168, 85, 247, 0.25);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.lockIcon {
+  font-size: 11px;
+}
+
+/* === Footer === */
+.appFooter {
+  text-align: center;
+  padding: 24px 16px;
+  color: var(--text-muted);
+  font-size: 13px;
+  border-top: 1px solid var(--border);
+  margin-top: 48px;
+}
+
+.appFooter a {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* === Toast / error === */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-elevated);
+  border: 1px solid var(--danger);
+  color: var(--text-primary);
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 100;
+  animation: toastIn 0.25s ease;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  max-width: 90vw;
+}
+
+.toastWarning {
+  border-color: var(--warning);
+}
+
+.toastSuccess {
+  border-color: var(--success);
+}
+
+@keyframes toastIn {
+  from {
+    transform: translate(-50%, 20px);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .appNav {
+    padding: 0 16px;
+  }
+  .privacyBadge {
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+  .privacyBadge .lockIcon {
+    display: none;
+  }
+  .brandName {
+    font-size: 16px;
+  }
 }

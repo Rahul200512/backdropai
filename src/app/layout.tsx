@@ -1,15 +1,23 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 
-// If loading a variable font, you don't need to specify the font weight
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Background remover",
-  description: "High quility background remover app.",
+  title: "BackdropAI — Remove image backgrounds in your browser",
+  description:
+    "Drop any image. Get a transparent PNG in seconds. 100% in your browser — your photos never leave your device. Free forever, no signup, no API key.",
+  icons: {
+    icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>✂️</text></svg>",
+  },
+  openGraph: {
+    title: "BackdropAI — Remove image backgrounds in your browser",
+    description:
+      "Drop any image. Get a transparent PNG in seconds. 100% in your browser. Free forever.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
@@ -20,41 +28,28 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        <nav
-          style={{
-            height: "60px",
-            width: "100%",
-            padding: "0 20px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <Image
-            src="/logo-bg.png"
-            width={200}
-            height={33}
-            alt="logo"
-            style={{
-              borderRadius: "0 5px 5px 0",
-            }}
-          />{" "}
-          <a
-            href="https://github.com/illia-stv/background-remover"
-            target="_blank"
-          >
-            <Image
-              src="/github-icon.svg"
-              alt="github icon"
-              width={30}
-              height={30}
-              style={{
-                cursor: "pointer",
-              }}
-            />
-          </a>
+        <nav className="appNav">
+          <div className="brand">
+            <span className="brandIcon">✂️</span>
+            <span className="brandName">BackdropAI</span>
+          </div>
+          <div className="navRight">
+            <span className="privacyBadge">
+              <span className="lockIcon">🔒</span> Runs in your browser
+            </span>
+          </div>
         </nav>
         {children}
+        <footer className="appFooter">
+          Built by Rahul ·{" "}
+          <a
+            href="https://www.linkedin.com/in/rahul-reddy-avula-37572b328/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            LinkedIn
+          </a>
+        </footer>
         <Analytics />
       </body>
     </html>
