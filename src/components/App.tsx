@@ -1,220 +1,265 @@
 "use client";
-import { useEffect, useState } from "react";
-import { removeBackground, preload } from "@imgly/background-removal";
-import ImageComponent from "./ImageComponent";
-import styles from "./app.module.css";
+import { useEffect, useState, useCallback } from "react";
+import { removeBackground, preload, Config } from "@imgly/background-removal";
 import UploadSection from "./UploadSection";
-import ImageProcesssing from "./ImageProcessing";
+import ImageProcessing from "./ImageProcessing";
 import ProcessedImage from "./ProcessedImage";
+import Toast from "./Toast";
+import styles from "./app.module.css";
 
-export default function BackgroundRemover() {
-  const [selectedFile, setSelectedFile] = useState(null);
+type Stage = "idle" | "loading-model" | "processing" | "done";
+
+const MAX_SIZE_MB = 10;
+const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
+const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
+// Public-domain sample images (Unsplash, free to use)
+export const SAMPLES = [
+  {
+    label: "Person",
+    emoji: "🧑",
+    url: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    label: "Product",
+    emoji: "👟",
+    url: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    label: "Pet",
+    emoji: "🐶",
+    url: "https://images.unsplash.com/photo-1560807707-8cc77767d783?auto=format&fit=crop&w=800&q=80",
+  },
+];
+
+type ToastState =
+  | { kind: "error" | "warning" | "success"; message: string }
+  | null;
+
+export default function App() {
+  const [stage, setStage] = useState<Stage>("idle");
+  const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [processedImage, setProcessedImage] = useState<string | null>(null);
-  const [onDragOverStyle, setOnDragOverStyle] = useState<string | undefined>();
-  const [imageSrc, setImageSrc] = useState(null);
-  const [imageDimensions, setImageDimensions] = useState({
-    width: "100%",
-    height: "100%",
-  });
-  const firstImageDemensions = getDimensions({
-    width: 640,
-    height: 964,
-    maxWidth: 200,
-    maxHeight: 200,
-  });
-  const secondImageDemensions = getDimensions({
-    height: 427,
-    width: 640,
-    maxWidth: 200,
-    maxHeight: 200,
-  });
-  const { width: viewportWidth, height: viewportHeight } =
-    getWindowDimensions();
+  const [imageDimensions, setImageDimensions] = useState<{
+    width: string;
+    height: string;
+  }>({ width: "100%", height: "100%" });
+  const [toast, setToast] = useState<ToastState>(null);
+  const [modelReady, setModelReady] = useState(false);
 
-  const handleFileChange = (event: any) => {
-    const file = event.target.files[0];
-    setSelectedFile(file);
-    setProcessedImage(null);
-
-    if (file && file.type.startsWith("image/")) {
-      const reader = new FileReader();
-
-      reader.onload = (e: any) => {
-        setImageSrc(e.target.result);
-      };
-
-      reader.readAsDataURL(file);
-    }
-  };
-
+  // Auto-dismiss toast after 5s
   useEffect(() => {
-    preload();
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  // Preload the AI model in the background as soon as the page mounts
+  useEffect(() => {
+    let cancelled = false;
+    preload()
+      .then(() => {
+        if (!cancelled) setModelReady(true);
+      })
+      .catch((err) => {
+        console.error("Model preload failed:", err);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  useEffect(() => {
-    if (selectedFile) {
-      // setLastProcessedFile(selectedFile);
-      handleBackgroundRemoval();
+  const validateFile = useCallback((file: File): string | null => {
+    if (!file) return "No file received.";
+
+    const name = file.name.toLowerCase();
+    if (name.endsWith(".heic") || name.endsWith(".heif")) {
+      return "HEIC/HEIF photos aren't supported in browsers. Open it in Photos and export as JPG, then try again.";
     }
-  }, [selectedFile]);
 
-  const handleBackgroundRemoval = async () => {
-    if (!selectedFile) return;
-
-    try {
-      const result = await removeBackground(selectedFile, {
-        device: "gpu",
-        output: {
-          quality: 1,
-        },
-      });
-
-      const url = URL.createObjectURL(result);
-      setProcessedImage(url);
-    } catch (error) {
-      console.error("Background removal failed:", error);
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      return "Unsupported format. Please use a JPG, PNG, or WebP image.";
     }
-  };
 
-  const onDropHandle = (event: any) => {
-    setProcessedImage(null);
+    if (file.size > MAX_SIZE_BYTES) {
+      const mb = (file.size / 1024 / 1024).toFixed(1);
+      return `That image is ${mb} MB — please use one under ${MAX_SIZE_MB} MB.`;
+    }
 
-    event.preventDefault();
+    return null;
+  }, []);
 
-    const file = event.dataTransfer.files[0];
+  const computeDimensions = useCallback((src: string) => {
+    const img = new window.Image();
+    img.src = src;
+    img.onload = () => {
+      const viewportWidth =
+        typeof window === "object" ? window.innerWidth : 1000;
+      const viewportHeight =
+        typeof window === "object" ? window.innerHeight : 1000;
+      const maxWidth = viewportWidth > 768 ? 540 : viewportWidth - 64;
+      const maxHeight = viewportHeight > 768 ? 540 : viewportHeight - 200;
 
-    setSelectedFile(file);
-    setOnDragOverStyle("");
+      let w = img.naturalWidth;
+      let h = img.naturalHeight;
+      if (w > maxWidth || h > maxHeight) {
+        const ratio = Math.min(maxWidth / w, maxHeight / h);
+        w = w * ratio;
+        h = h * ratio;
+      }
+      setImageDimensions({ width: `${w}px`, height: `${h}px` });
+    };
+  }, []);
 
-    if (file && file.type.startsWith("image/")) {
+  const processInput = useCallback(
+    async (input: File | string, previewSrc: string) => {
+      setProcessedImage(null);
+      setImageSrc(previewSrc);
+      computeDimensions(previewSrc);
+      setStage(modelReady ? "processing" : "loading-model");
+
+      const tryRemove = async (device: "gpu" | "cpu") => {
+        const config: Config = {
+          device,
+          output: { quality: 1, format: "image/png" },
+        };
+        return removeBackground(input, config);
+      };
+
+      try {
+        let result: Blob;
+        try {
+          result = await tryRemove("gpu");
+        } catch (gpuErr) {
+          console.warn("GPU mode failed, falling back to CPU:", gpuErr);
+          result = await tryRemove("cpu");
+        }
+
+        const url = URL.createObjectURL(result);
+        setProcessedImage(url);
+        setStage("done");
+        setModelReady(true);
+      } catch (err) {
+        console.error("Background removal failed:", err);
+        setStage("idle");
+        setImageSrc(null);
+        setToast({
+          kind: "error",
+          message:
+            "Something went wrong while removing the background. Please try a different image or refresh the page.",
+        });
+      }
+    },
+    [computeDimensions, modelReady]
+  );
+
+  const handleFile = useCallback(
+    (file: File) => {
+      const err = validateFile(file);
+      if (err) {
+        setToast({ kind: "warning", message: err });
+        return;
+      }
       const reader = new FileReader();
-
-      reader.onload = (e: any) => {
-        setImageSrc(e.target.result); // This is the base64 or blob URL of the image
+      reader.onload = (e) => {
+        const src = e.target?.result;
+        if (typeof src === "string") {
+          processInput(file, src);
+        }
       };
+      reader.readAsDataURL(file);
+    },
+    [validateFile, processInput]
+  );
 
-      reader.readAsDataURL(file); // Read the file as a data URL
-    }
-  };
-
-  const onDragOverHandler = (event: any) => {
-    event.preventDefault();
-    setOnDragOverStyle("0px 0px 24px 13px rgba(170, 170, 170, 1)");
-  };
-
-  const onDragOverLeaveHandler = (event: any) => {
-    event.stopPropagation();
-    event.preventDefault();
-    setOnDragOverStyle("");
-  };
-
-  useEffect(() => {
-    if (imageSrc) {
-      const img = new Image();
-      img.src = imageSrc;
-
-      img.onload = function () {
-        let width = img.naturalWidth;
-        let height = img.naturalHeight;
-        const maxWidth = viewportWidth > 550 ? 500 : viewportWidth - 50;
-        const maxHeight = viewportHeight > 550 ? 500 : viewportHeight - 50;
-
-        const { width: updatedWidth, height: updatedHeight } = getDimensions({
-          width,
-          height,
-          maxWidth,
-          maxHeight,
+  const handleSample = useCallback(
+    async (url: string) => {
+      try {
+        setStage(modelReady ? "processing" : "loading-model");
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Failed to load sample (${res.status})`);
+        const blob = await res.blob();
+        const previewSrc = URL.createObjectURL(blob);
+        const file = new File([blob], "sample.jpg", { type: blob.type });
+        processInput(file, previewSrc);
+      } catch (err) {
+        console.error("Sample load failed:", err);
+        setStage("idle");
+        setToast({
+          kind: "error",
+          message:
+            "Couldn't load the sample image. Check your network connection or try uploading your own.",
         });
+      }
+    },
+    [processInput, modelReady]
+  );
 
-        // Set the container's dimensions based on the image's natural dimensions
-        setImageDimensions({
-          width: `${updatedWidth}px`,
-          height: `${updatedHeight}px`,
-        });
-      };
-    }
-  }, [imageSrc]);
+  const handleReset = useCallback(() => {
+    setStage("idle");
+    setImageSrc(null);
+    setProcessedImage(null);
+  }, []);
+
+  const handleFileChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (file) handleFile(file);
+      event.target.value = "";
+    },
+    [handleFile]
+  );
+
+  const handleDrop = useCallback(
+    (event: React.DragEvent) => {
+      event.preventDefault();
+      const file = event.dataTransfer.files?.[0];
+      if (file) handleFile(file);
+    },
+    [handleFile]
+  );
 
   return (
     <div className={styles.container}>
-      <ImageComponent
-        src="/bordercollie-dog.png"
-        className={styles.borderCollieImage}
-        width={firstImageDemensions.width}
-        height={firstImageDemensions.height}
-        alt="image of a dog"
-      />
-      <ImageComponent
-        src="/buldog-dog.png"
-        className={styles.buldogImage}
-        width={secondImageDemensions.width}
-        height={secondImageDemensions.height}
-        alt="image of a dog"
-      />
-      <div className={styles.content}>
-        <h1 className={styles.title}>Remove Image Background</h1>
+      <section className={styles.hero}>
+        <div className={styles.heroBadge}>
+          <span className={styles.heroBadgeDot} />
+          {modelReady ? "AI model ready" : "Loading AI model in background…"}
+        </div>
+        <h1 className={styles.title}>Remove image backgrounds</h1>
         <p className={styles.subtitle}>
-          High resolution background remover for{" "}
-          <span className={styles.highlight}>Free</span>
+          Drop any photo, get a transparent PNG in seconds.{" "}
+          <span className={styles.highlight}>
+            100% in your browser — your photos never leave your device.
+          </span>
         </p>
-        {!selectedFile && (
+
+        {stage === "idle" && (
           <UploadSection
-            onDropHandle={onDropHandle}
-            onDragOverHandler={onDragOverHandler}
-            onDragOverLeaveHandler={onDragOverLeaveHandler}
-            onDragOverStyle={onDragOverStyle}
-            handleFileChange={handleFileChange}
+            onDrop={handleDrop}
+            onFileChange={handleFileChange}
+            onSampleClick={handleSample}
+            samples={SAMPLES}
           />
         )}
-        {imageSrc && !processedImage && (
-          <ImageProcesssing
+        {(stage === "loading-model" || stage === "processing") && imageSrc && (
+          <ImageProcessing
             imageSrc={imageSrc}
-            imageDimensions={imageDimensions}
+            dimensions={imageDimensions}
+            stage={stage}
           />
         )}
-        {processedImage && (
+        {stage === "done" && processedImage && (
           <ProcessedImage
-            onDropHandle={onDropHandle}
-            onDragOverHandler={onDragOverHandler}
-            onDragOverLeaveHandler={onDragOverLeaveHandler}
-            onDragOverStyle={onDragOverStyle}
-            imageDimensions={imageDimensions}
-            processedImage={processedImage}
-            handleFileChange={handleFileChange}
+            processedSrc={processedImage}
+            dimensions={imageDimensions}
+            onReset={handleReset}
+            onFileChange={handleFileChange}
           />
         )}
-      </div>
+      </section>
+
+      {toast && <Toast kind={toast.kind} message={toast.message} />}
     </div>
   );
 }
-
-const getDimensions = ({ width, height, maxHeight, maxWidth }: any) => {
-  if (width > maxWidth || height > maxHeight) {
-    const widthRatio = maxWidth / width;
-    const heightRatio = maxHeight / height;
-    const ratio = Math.min(widthRatio, heightRatio);
-
-    width = width * ratio;
-    height = height * ratio;
-  }
-
-  return {
-    width,
-    height,
-  };
-};
-
-const getWindowDimensions = () => {
-  if (typeof window !== "object") {
-    return {
-      width: 1000,
-      height: 1000,
-    };
-  }
-
-  const { innerWidth: width, innerHeight: height } = window;
-  return {
-    width,
-    height,
-  };
-};
