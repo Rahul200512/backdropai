@@ -1,41 +1,43 @@
-/* components/ProgressBar.module.css */
+.wrap {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
-/* Container */
-.progressContainer {
-  width: 60%;
-  margin: 2rem auto 0;
-  background-color: #e5e7eb; /* Light Gray */
-  border-radius: 0.5rem; /* Rounded edges */
+.track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
   overflow: hidden;
-  height: 1.5rem; /* Height of the progress bar */
   position: relative;
 }
 
-/* Progress Bar */
-.progressBar {
+.fill {
   height: 100%;
-  background-color: #3b82f6; /* Sky Blue */
-  transition: width 0.4s ease;
+  background: linear-gradient(90deg, #a855f7, #ec4899);
+  border-radius: 999px;
+  transition: width 0.18s ease;
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.5);
 }
 
-/* Progress Text */
-.progressText {
-  margin-left: 10px;
-  color: #4a5568; /* Dark Gray */
-  font-weight: bold;
-  font-size: 1rem;
-  line-height: 1.5rem;
-  white-space: nowrap;
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
 }
 
-.messages {
-  width: 60%;
-  margin: 1rem auto 0;
+.message {
+  color: #d8b4fe;
+  font-weight: 500;
+}
+
+.percent {
+  color: #71717a;
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
-  color: var(--text-color);
-  font-size: 20px;
-}
-
-.messages p {
-  text-align: center;
+  font-size: 12px;
 }

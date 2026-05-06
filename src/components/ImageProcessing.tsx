@@ -1,28 +1,33 @@
 import ProgressBar from "./ProgressBar";
 import styles from "./app.module.css";
 
-const ImageProcesssing = ({ imageSrc, imageDimensions }: any) => {
+type Props = {
+  imageSrc: string;
+  dimensions: { width: string; height: string };
+  stage: "loading-model" | "processing";
+};
+
+const ImageProcessing = ({ imageSrc, dimensions, stage }: Props) => {
   return (
-    <div>
+    <div className={styles.processingWrap}>
       <div
         className={styles.imagePreview}
         style={{
           backgroundImage: `url('${imageSrc}')`,
-          width: imageDimensions.width,
-          height: imageDimensions.height,
+          width: dimensions.width,
+          height: dimensions.height,
         }}
       >
-        <div className={styles.loader}></div>
+        <div className={styles.shimmer} />
       </div>
-      <ProgressBar />
-      <div className={styles.waitingMessage}>
-        <p>
-          <strong>Info:</strong> removing background could take up to few
-          minutes. Please don&apos;t be discouraged.
-        </p>
-      </div>
+      <ProgressBar stage={stage} />
+      <p className={styles.processingHint}>
+        {stage === "loading-model"
+          ? "First-time setup downloads the AI model (~40 MB). This is cached, so future uses are instant."
+          : "Working on your image — usually takes a few seconds on desktop, longer on mobile."}
+      </p>
     </div>
   );
 };
 
-export default ImageProcesssing;
+export default ImageProcessing;
