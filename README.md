@@ -1,47 +1,54 @@
-## Background Remover - Next.js
+# BackdropAI ✂️
 
-### Overview
+> Drop any image. Get a transparent PNG in seconds. 100% in your browser — your photos never leave your device.
 
-Background Remover is a high-quality, client-side tool for removing backgrounds from images directly in the browser. This Next.js project utilizes the @imgly/background-removal library to execute AI models on the client machine, ensuring user privacy and eliminating server-side processing costs.
+![Next.js](https://img.shields.io/badge/Next.js-14-black?logo=next.js)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript)
+![License](https://img.shields.io/badge/license-MIT-green)
 
-### Features
+## Features
 
-- **Client-Side AI Processing:** Processes images directly in the user's browser using AI models, ensuring privacy and quick results.
-- **High-Quality Background Removal:** Maintains the integrity of the foreground while accurately removing the background.
-- **Responsive and User-Friendly:** Designed with a clean, intuitive interface that works efficiently across all devices and browsers.
-- **Cross-Platform Support:** Works on any device with a modern browser.
+- **Browser-based AI** — runs the @imgly/background-removal model entirely in your browser via WebAssembly
+- **Privacy-first** — your photos are never uploaded anywhere
+- **Free forever** — no API keys, no signup, no watermark
+- **Try a sample** — pre-loaded sample images so you can test instantly
+- **Multi-background preview** — see your cutout against transparent, white, black, and gradient backgrounds
+- **Smart error handling** — file size limits, type validation, GPU→CPU fallback
+- **Mobile responsive**
 
-## Installation
+## Tech Stack
 
-To set up this project locally, follow these steps:
+| Layer | Tool |
+|-------|------|
+| Framework | Next.js 14 (App Router) |
+| Language | TypeScript |
+| AI | @imgly/background-removal (browser-based ONNX model) |
+| Hosting | Vercel |
 
-Clone the Repository:
+## Run Locally
 
 ```bash
-git clone https://github.com/illia-stv/background-remover.git
-cd background-remover
-```
-
-Install Dependencies:
-
-Make sure you have Node.js and npm installed. Then run:
-
-```bash
+git clone <repo-url>
+cd backdropai
 npm install
-```
-
-Run the Development Server:
-Start the Next.js development server:
-
-```bash
 npm run dev
 ```
-Open your browser and go to http://localhost:3000 to see the application in action.
 
-### Usage
-- Upload an Image: Click on the "Upload Image" button to select an image from your device.
-- Remove Background: Once the image is uploaded, the background will be removed automatically using the AI model.
-- Download the Result: After processing, you can download the image with the background removed.
+Open [http://localhost:3000](http://localhost:3000).
 
-## License
-This project is licensed under the MIT License.
+No environment variables required — the AI model runs entirely in the browser.
+
+## How It Works
+
+1. You drop an image into the page
+2. The browser fetches a small ONNX model (cached after first use)
+3. WebAssembly runs the model on your CPU/GPU to detect the foreground
+4. You get back a transparent PNG you can download
+
+## Author
+
+Built by **Rahul** · [LinkedIn](https://www.linkedin.com/in/rahul-reddy-avula-37572b328/)
+
+## Credits
+
+Built on top of the open-source [@imgly/background-removal](https://github.com/imgly/background-removal-js) library by IMG.LY.
